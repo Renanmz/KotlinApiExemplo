@@ -16,13 +16,33 @@ class ProductViewModel: ViewModel() {
     private val _products = MutableStateFlow<List<Product>>(
         emptyList()
     )
+    private val _isLoading = MutableStateFlow(false)
+
+    val isLoading: StateFlow<Boolean> = _isLoading.asStateFlow()
 
     val products : StateFlow<List<Product>> = _products.asStateFlow()
 
     fun loadProducts() {
-        viewModelScope.launch {      // lancando um segundo processador
-            val response = api.getProducts()
-            _products.value = response.products
+        viewModelScope.launch {
+            _isLoading.value = true
+
+            val startTime = System.currentTimeMillis()
+
+            try {
+                val response = api.getProducts()
+                _products.value = response.products
+            } catch (e: Exception) {
+                e.printStackTrace()
+            } finally {
+                val elapsed = System.currentTimeMillis() - startTime
+                val minTime = 500L
+
+                if (elapsed < minTime) {
+                    kotlinx.coroutines.delay(minTime - elapsed)
+                }
+
+                _isLoading.value = false
+            }
         }
     }
 }

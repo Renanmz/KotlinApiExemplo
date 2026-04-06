@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -23,7 +24,16 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.senac.restapi.Screens.ProductCard
+import androidx.navigation3.runtime.NavEntry
+import androidx.navigation3.runtime.rememberNavBackStack
+import androidx.navigation3.ui.NavDisplay
+import com.senac.restapi.Cards.ProductCard
+import com.senac.restapi.Screens.DetalhesScreen
+import com.senac.restapi.Screens.MainScreen
+
+
+import com.senac.restapi.Screens.RouteDetalhes
+import com.senac.restapi.Screens.RouteMain
 import com.senac.restapi.ViewModel.ProductViewModel
 import com.senac.restapi.ui.theme.RestAPITheme
 
@@ -43,43 +53,34 @@ class MainActivity : ComponentActivity() {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MyRestApiApplication() {
-    Scaffold(
-        modifier = Modifier.fillMaxSize(),
-        topBar = {
-            TopAppBar(
-                title = {
-                    Text(text = "Products")
-                },
-                colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.primaryContainer,
-                    titleContentColor = MaterialTheme.colorScheme.primary
-                )
-            )
-        }
-    ) { innerPadding ->
-        Column(modifier = Modifier.padding(innerPadding)) {
+    val backStack = rememberNavBackStack(RouteMain)
 
-            val productViewModel: ProductViewModel = viewModel()
-            val products = productViewModel.products.collectAsState()
+    NavDisplay(
+        backStack = backStack,
+        entryProvider = { key ->
+            when (key) {
 
-            LaunchedEffect(Unit) {    //Carregar os produtos quando ligar
-                productViewModel.loadProducts()
-            }
-
-            LazyColumn(  //Carregue e descarrega conforme precisa na tela
-                modifier = Modifier.fillMaxSize(),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-                contentPadding = PaddingValues(16.dp)
-            ) {
-                items(products.value) {p ->
-                    ProductCard(p)
+                is RouteMain -> NavEntry(key) {
+                    MainScreen(
+                        onNavigate = { productId ->
+                            backStack.add(RouteDetalhes(productId))
+                        }
+                    )
                 }
 
-            //
-            //Aviso: Precisa dar permição de internet no AndroidManifest
-            //
-            }
+                is RouteDetalhes -> NavEntry(key) {
+                    DetalhesScreen(
+                        productId = key.id,
+                        onBack = {
+                            backStack.removeLastOrNull()
+                        }
+                    )
+                }
 
+                else -> {
+                    error("Unknown route: $key")
+                }
+            }
         }
-    }
+    )
 }
